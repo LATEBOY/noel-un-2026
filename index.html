@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🎄 Merry Christmas</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  canvas { position: fixed; inset: 0; display: block; }
+
+  #title {
+    position: fixed; top: 5vh; width: 100%; text-align: center;
+    font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: bold;
+    font-size: clamp(1.6rem, 5vw, 3.2rem); letter-spacing: 0.12em;
+    color: #ff2a2a; text-shadow: 0 0 8px rgba(255,40,40,.9), 0 0 24px rgba(255,0,0,.6);
+    opacity: 0; transition: opacity 2s ease 1.5s; pointer-events: none;
+  }
+  #wish {
+    position: fixed; bottom: 4vh; width: 100%; text-align: center;
+    font-family: Georgia, serif; font-style: italic;
+    font-size: clamp(.95rem, 2.4vw, 1.3rem); color: #ffd98a;
+    text-shadow: 0 0 8px rgba(255,180,60,.7);
+    opacity: 0; transition: opacity 2s ease 3s; pointer-events: none;
+  }
+  body.started #title, body.started #wish { opacity: 1; }
+  #toName:not(:empty) {
+    display: block; margin-top: 6px; font-size: .55em; letter-spacing: .04em;
+    color: #ffd98a; text-shadow: 0 0 10px rgba(255,190,60,.8);
+  }
+  body[data-mode="scatter"] #title, body[data-mode="heart"] #title { opacity: 0; transition-delay: 0s; }
+  body[data-mode="scatter"] #wish, body[data-mode="heart"] #wish { opacity: 0; transition-delay: 0s; }
+
+  #love {
+    position: fixed; top: 56%; left: 0; width: 100%; text-align: center;
+    transform: translateY(-50%) scale(.6);
+    font-family: "Segoe UI", Arial, sans-serif; font-weight: 900;
+    font-size: clamp(2rem, 7vw, 4.2rem); letter-spacing: .12em;
+    color: #ff3b30; text-shadow: 0 0 12px #ff2a2a, 0 0 32px rgba(255,40,40,.8), 0 2px 6px #000;
+    opacity: 0; pointer-events: none; transition: opacity 1s, transform 1s;
+  }
+  body[data-mode="heart"] #love {
+    opacity: 1; transform: translateY(-50%) scale(1); transition-delay: 1.2s;
+    animation: beat 1.2s ease-in-out 1.2s infinite;
+  }
+  @keyframes beat { 0%,100% { transform: translateY(-50%) scale(1); } 15% { transform: translateY(-50%) scale(1.1); } 30% { transform: translateY(-50%) scale(1); } 45% { transform: translateY(-50%) scale(1.06); } }
+
+  #hint {
+    position: fixed; top: 14px; left: 16px; z-index: 3;
+    font-family: Georgia, serif; font-style: italic; font-size: .85rem;
+    color: #ffd98a; opacity: 0; pointer-events: none; transition: opacity 2s ease 5s;
+  }
+  body.started #hint { opacity: .55; }
+  @media (max-width: 600px) { #title { top: calc(5vh + 22px); } }
+  canvas { cursor: grab; touch-action: none; }
+
+  #start {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+    background: #000; color: #ffd98a; cursor: pointer; z-index: 5;
+    font-family: Georgia, serif; text-align: center; transition: opacity 1s;
+  }
+  #start .gift { font-size: 5rem; animation: bounce 1.2s ease-in-out infinite; }
+  #start p { font-size: 1.2rem; font-style: italic; opacity: .85; }
+  .makeBtn {
+    margin-top: 18px; background: rgba(233,185,73,.15); border: 1px solid rgba(233,185,73,.6);
+    color: #ffd98a; padding: 10px 18px; border-radius: 22px; font: italic 1rem Georgia, serif; cursor: pointer;
+  }
+  #maker {
+    position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.8);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    font-family: Georgia, serif; color: #ffe9b8;
+  }
+  #maker[hidden] { display: none; }
+  #maker .panel {
+    width: min(440px, 100%); max-height: 92vh; overflow-y: auto;
+    background: #1a0c0c; border: 1px solid #e9b949; border-radius: 14px; padding: 18px;
+    box-shadow: 0 0 40px rgba(233,185,73,.35);
+  }
+  #maker h2 { margin: 0 0 12px; color: #ff4a4a; font-style: italic; text-align: center; }
+  #maker label { display: block; margin: 12px 0 4px; font-size: .95rem; }
+  #maker input:not([type=file]) {
+    display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 16px;
+    border-radius: 8px; border: 1px solid #6b4a1f; background: #000; color: #fff;
+  }
+  #maker .pick {
+    text-align: center; padding: 14px; border: 1px dashed #e9b949; border-radius: 10px; cursor: pointer;
+  }
+  #mkThumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  #mkThumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 2px solid #e9b949; }
+  #maker .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  #maker button, #mkOpen {
+    flex: 1; padding: 11px; border-radius: 10px; border: 0; font: bold 1rem Georgia, serif;
+    background: #e9b949; color: #2a1200; cursor: pointer; text-align: center; text-decoration: none;
+  }
+  #maker button.ghost { background: transparent; color: #ffd98a; border: 1px solid #6b4a1f; }
+  #maker button:disabled { opacity: .5; }
+  #mkMsg { min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; color: #ffb3b3; }
+  #mkResult p { margin: 14px 0 0; }
+  #mkPreview { margin: 6px 0 0; font-size: .8rem; opacity: .75; word-break: break-all; }
+  body.started #start { opacity: 0; pointer-events: none; }
+  @keyframes bounce { 50% { transform: translateY(-14px) rotate(-6deg); } }
+
+  /* Toast lời nhắn nhỏ cho ỦN */
+  #noteToast {
+    position: fixed; top: 52px; left: 50%; z-index: 7;
+    transform: translate(-50%, -10px);
+    max-width: min(88vw, 380px); padding: 10px 16px; border-radius: 999px;
+    background: rgba(26, 12, 12, .88); border: 1px solid rgba(233,185,73,.75);
+    color: #ffe9b8; font: italic .95rem/1.4 Georgia, serif; text-align: center;
+    box-shadow: 0 0 24px rgba(255,180,60,.35);
+    opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s;
+  }
+  #noteToast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #noteBtn {
+    position: fixed; right: 72px; bottom: 16px; z-index: 4;
+    height: 46px; padding: 0 14px; border-radius: 23px;
+    border: 1px solid rgba(255,200,100,.5); background: rgba(255,200,100,.12);
+    color: #ffd98a; font: italic .9rem Georgia, serif; cursor: pointer; display: none;
+  }
+  #noteBtn:hover { background: rgba(255,200,100,.24); }
+  body.started #noteBtn { display: inline-flex; align-items: center; gap: 6px; }
+
+  #musicBtn {
+    position: fixed; right: 16px; bottom: 16px; z-index: 4;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid rgba(255,200,100,.5); background: rgba(255,200,100,.12);
+    color: #ffd98a; font-size: 1.3rem; cursor: pointer; display: none;
+  }
+  body.started #musicBtn { display: block; }
+  #musicBtn.playing { animation: spin 4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Trình phát Spotify thu nhỏ ở góc dưới bên trái */
+  #spotifyBox {
+    position: fixed; left: 12px; bottom: 12px; z-index: 4;
+    width: min(320px, calc(100vw - 90px)); border-radius: 12px; overflow: hidden;
+    opacity: 0; pointer-events: none; transition: opacity 1s;
+  }
+  #spotifyBox.show { opacity: .9; pointer-events: auto; }
+  body.started #wish.lift { bottom: calc(4vh + 90px); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title">MERRY CHRISTMAS<span id="toName">✨ ỦN ✨</span></div>
+<div id="love"></div>
+<div id="noteToast" aria-live="polite"></div>
+<div id="hint">Chạm để đổi cảnh · Vuốt để xoay ✨</div>
+<div id="wish">Chúc ỦN một mùa Giáng sinh thật ấm áp và luôn cười thật tươi nhé ✨</div>
+<div id="spotifyBox"><div id="spotifyEmbed"></div></div>
+<button id="noteBtn" title="Mở lời nhắn nhỏ cho ỦN">💌 Lời nhắn</button>
+<button id="musicBtn" title="Bật/tắt nhạc">🎵</button>
+<div id="start">
+  <div class="gift">🎁</div>
+  <p>ỦN ơi, có quà Giáng sinh cho em nè! Chạm để mở quà</p>
+  <button id="makeBtn" class="makeBtn">✨ Tạo thiệp của bạn</button>
+</div>
+
+<!-- Khung tạo thiệp: chọn ảnh + lời chúc, bấm tạo là có link gửi bạn bè -->
+<div id="maker" hidden>
+  <div class="panel">
+    <h2>Tạo thiệp của bạn</h2>
+    <label class="pick">📷 Chọn ảnh (1 đến 12 ảnh)
+      <input type="file" id="mkFiles" accept="image/*" multiple hidden />
+    </label>
+    <div id="mkThumbs"></div>
+    <label>Lời chúc dưới cây thông
+      <input id="mkWish" maxlength="120" placeholder="Chúc bạn một mùa Giáng sinh an lành ✨" />
+    </label>
+    <label>Chữ cảnh cuối
+      <input id="mkLove" maxlength="40" placeholder="FUKU" />
+    </label>
+    <label>Tên người nhận
+      <input id="mkSlug" maxlength="40" placeholder="vd: Nam" autocomplete="off" />
+    </label>
+    <p id="mkPreview"></p>
+    <p id="mkMsg"></p>
+    <div class="row">
+      <button id="mkCancel" class="ghost">Đóng</button>
+      <button id="mkCreate">Tạo link</button>
+    </div>
+    <div id="mkResult" hidden>
+      <p>Thiệp của bạn đã sẵn sàng! Gửi link này cho mọi người:</p>
+      <input id="mkLink" readonly />
+      <div class="row">
+        <button id="mkCopy">Sao chép link</button>
+        <button id="mkShare">Chia sẻ</button>
+        <a id="mkOpen" href="#">Xem thiệp</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================= CÂY THÔNG NOEL ======================= */
+// Chạm vào màn hình để chuyển cảnh:  Cây thông  ->  Hạt bung ra + ảnh bay  ->  Trái tim "I LOVE YOU"  ->  Cây thông ...
+const LOVE_TEXT = "FUKU";
+const UN_NOTES = [
+  "Noel này lạnh lắm, ỦN nhớ mặc ấm vào nha 🧣",
+  "Cây thông sáng nhất đêm nay, còn ỦN sáng nhất trong lòng anh ✨",
+  "Chúc ỦN ăn ngon ngủ kỹ, mọi điều dễ thương nhất đều tìm tới em 🎄",
+  "Bí mật nè: bấm thêm lần nữa vào màn hình để xem bất ngờ siêu lầy dành cho ỦN 😈",
+  "Ông già Noel bảo năm nay ỦN ngoan quá nên tặng hẳn một bầu trời sao 🌟",
+  "Cảm ơn ỦN vì đã làm mùa đông này ấm áp hơn rất nhiều ❄️💛",
+];
+// Ảnh kỷ niệm: đặt ảnh vào thư mục "anh" với tên 1.jpg, 2.jpg, ... (tối đa 12 ảnh).
+// Không có ảnh thì trang dùng các thẻ hình Giáng sinh thay thế.
+const MAX_PHOTOS = 12;
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let W, H;
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";   // quan trọng trên điện thoại (màn hình mật độ cao)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// Ảnh "đốm sáng" vẽ sẵn để chạy mượt
+function makeGlow(r, g, b) {
+  const s = 64, cv = document.createElement("canvas");
+  cv.width = cv.height = s;
+  const c = cv.getContext("2d");
+  const grd = c.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.15, `rgba(${r},${g},${b},1)`);
+  grd.addColorStop(0.4, `rgba(${r},${g},${b},.35)`);
+  grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  c.fillStyle = grd; c.fillRect(0, 0, s, s);
+  return cv;
+}
+const GLOWS = [makeGlow(255,200,60), makeGlow(255,150,30), makeGlow(255,235,150), makeGlow(255,110,20)];
+const RED = makeGlow(255, 50, 40);
+const PINK = makeGlow(255, 95, 165);
+const SNOW = makeGlow(220, 235, 255);
+
+// ---------- Các hình dạng (toạ độ 3D, đơn vị = chiều cao cây) ----------
+function treePos(h, r, a) {          // h: 0 đỉnh -> 1 gốc
+  return [Math.cos(a) * r * 0.38, h - 0.45, Math.sin(a) * r * 0.38];
+}
+function scatterPos() {
+  return [rand(-1.3, 1.3), rand(-0.75, 0.75), rand(-1, 1)];
+}
+// Hình bàn tay giơ ngón giữa (ghép từ các khối bo tròn + viền rõ nét)
+function sampleCapsule(x0, y0, x1, y1, r, borderBias = 0.4) {
+  const t = Math.random();
+  const cx = x0 + (x1 - x0) * t, cy = y0 + (y1 - y0) * t;
+  const a = rand(0, Math.PI * 2);
+  const rad = Math.random() < borderBias ? r * rand(0.85, 1) : r * Math.sqrt(Math.random());
+  return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
+}
+function heartPos() {
+  const u = Math.random();
+  let x, y;
+  if (u < 0.36) {
+    // Ngón giữa giơ thẳng lên cao
+    [x, y] = sampleCapsule(0, 0.10, 0, 0.84, 0.115, 0.45);
+  } else if (u < 0.46) {
+    // Ngón trỏ gập (trái)
+    [x, y] = sampleCapsule(-0.24, -0.04, -0.24, 0.08, 0.11, 0.45);
+  } else if (u < 0.56) {
+    // Ngón áp út gập (phải)
+    [x, y] = sampleCapsule(0.24, -0.06, 0.24, 0.06, 0.11, 0.45);
+  } else if (u < 0.64) {
+    // Ngón út gập (ngoài cùng bên phải)
+    [x, y] = sampleCapsule(0.45, -0.14, 0.45, -0.02, 0.095, 0.45);
+  } else if (u < 0.74) {
+    // Ngón cái gập bên trái
+    [x, y] = sampleCapsule(-0.36, -0.28, -0.50, -0.02, 0.095, 0.45);
+  } else if (u < 0.92) {
+    // Lòng bàn tay
+    x = rand(-0.36, 0.44);
+    y = rand(-0.56, -0.04);
+  } else {
+    // Cổ tay
+    x = rand(-0.24, 0.28);
+    y = rand(-0.82, -0.54);
+  }
+  return [x * 0.48, -y * 0.48 + 0.02, rand(-0.07, 0.07)];
+}
+
+const points = [];
+function addPoint(tree, size, glow) {
+  points.push({
+    tree, scatter: scatterPos(), heart: heartPos(),
+    pos: [...tree], speed: rand(0.03, 0.08),
+    h: tree[1] + 0.45, size, glow, tw: rand(1, 5), ph: rand(0, 6.28),
+  });
+}
+for (let i = 0; i < 2600; i++) {
+  const h = Math.sqrt(Math.random());
+  addPoint(treePos(h, h * rand(0.55, 1), rand(0, Math.PI * 2)), rand(5, 11), GLOWS[(Math.random() * 4) | 0]);
+}
+for (let s = 0; s < 2; s++) for (let i = 0; i < 260; i++) {   // 2 dải kim tuyến xoắn ốc
+  const h = i / 260;
+  addPoint(treePos(h, h * 1.03, h * 6 * Math.PI * 2 + s * Math.PI), rand(9, 14), s ? GLOWS[2] : RED);
+}
+
+// Kho lưu thiệp (Supabase). Khóa "anon" là khóa công khai, chỉ gọi được 2 hàm tạo/đọc thiệp.
+const SB_URL = "https://mglwgpkcdlzuotnhmmqy.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1nbHdncGtjZGx6dW90bmhtbXF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDUzMTksImV4cCI6MjExMjgyMTMxOX0.C14JHVDmBtaU7SzESDABmyfVReW5MnbkRJNGPHVCSMI";
+const SB_HEAD = { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
+const cardId = new URLSearchParams(location.search).get("c");
+
+async function loadCard(id) {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/get_xmas_card`, {
+      method: "POST", headers: { ...SB_HEAD, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_id: id }),
+    });
+    const rows = await r.json();
+    if (!r.ok || !rows.length) throw new Error("not found");
+    const c = rows[0];
+    if (c.wish) document.getElementById("wish").textContent = c.wish;
+    if (c.love_text) document.getElementById("love").textContent = c.love_text;
+    if (c.to_name) {
+      document.getElementById("toName").textContent = c.to_name;
+      document.querySelector("#start p").textContent = `${c.to_name} ơi, có quà cho bạn nè! Chạm để mở quà`;
+    }
+  } catch {}
+}
+if (cardId) loadCard(cardId);
+
+// Thu nhỏ ảnh người dùng chọn (dùng cho khung tạo thiệp)
+function shrinkImage(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+const rising = [];
+const bursts = [];
+const meteors = [];
+function spawnBurst(x, y, count = 24, pink = false) {
+  for (let i = 0; i < count; i++) {
+    const a = rand(0, Math.PI * 2), sp = rand(1.2, 5.2);
+    const palette = pink ? [PINK, GLOWS[2], RED] : [GLOWS[0], GLOWS[2], PINK, RED];
+    bursts.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(0.2, 1.4),
+      life: 1, decay: rand(0.014, 0.028), s: rand(8, 18),
+      glow: palette[(Math.random() * palette.length) | 0],
+    });
+  }
+  if (bursts.length > 260) bursts.splice(0, bursts.length - 260);
+}
+const snow = Array.from({ length: 90 }, () => newSnow(true));
+function newSnow(init) {
+  return { x: rand(0, W), y: init ? rand(0, H) : -10, v: rand(.3, 1), s: rand(3, 8), d: rand(0, 6) };
+}
+
+// ---------- Trạng thái ----------
+const MODES = ["tree", "scatter", "heart"];
+let mode = 0, started = false, startTime = 0, rot = 0;
+// Vuốt để xoay: kéo ngang xoay quanh trục dọc, kéo dọc nghiêng lên/xuống; thả tay vẫn quay tiếp theo quán tính
+let tilt = 0, spinVel = 0.01, dragging = false, dragMoved = false, lastX = 0, lastY = 0, lastMoveT = 0, startX = 0, startY = 0;
+let starA = 1;
+const loveEl = document.getElementById("love");
+const titleEl = document.getElementById("title");
+
+function nextMode() {
+  mode = (mode + 1) % MODES.length;
+  document.body.dataset.mode = MODES[mode];
+  if (MODES[mode] === "scatter") for (const p of points) p.scatter = scatterPos();
+}
+
+function frame(now) {
+  const t = now / 1000;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  if (!started) return requestAnimationFrame(frame);
+
+  const unit = Math.min(H * 0.68, W * 1.1);
+  const cx = W / 2, cy = H * 0.52;
+  const cam = 2.4;
+  const m = MODES[mode];
+  const grow = Math.min(1, (now - startTime) / 3500);   // cây mọc dần lúc mở
+  const autoSpin = m === "scatter" ? 0.009 : 0.012;   // tốc độ tự quay
+  if (!dragging) {
+    spinVel += (autoSpin - spinVel) * 0.015;           // quán tính chậm dần về tốc độ tự quay
+    rot += spinVel;
+    tilt += (0 - tilt) * 0.02;                          // tự trở về thẳng đứng
+  }
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  const project = (x, y, z) => {
+    const rx = x * cr - z * sr, rz0 = x * sr + z * cr;
+    const ry = y * ct - rz0 * st, rz = y * st + rz0 * ct;
+    const s = cam / (cam - rz);
+    return [cx + rx * s * unit, cy + ry * s * unit, s, rz];
+  };
+
+  ctx.globalCompositeOperation = "lighter";
+  for (const p of points) {
+    const target = p[m];
+    for (let k = 0; k < 3; k++) p.pos[k] += (target[k] - p.pos[k]) * p.speed;
+    const reveal = Math.min(1, (grow * 1.15 - (1 - p.h)) * 5);
+    if (reveal <= 0) continue;
+    const [x, y, s, z] = project(p.pos[0], p.pos[1], p.pos[2]);
+    const tw = 0.55 + 0.45 * Math.sin(t * p.tw + p.ph);
+    ctx.globalAlpha = reveal * tw * Math.min(1, 0.45 + 0.4 * (z + 0.5));
+    const size = p.size * s * (0.7 + 0.5 * tw);
+    const glowTex = (m === "heart" && p.ph > 3.6) ? RED : p.glow;
+    ctx.drawImage(glowTex, x - size / 2, y - size / 2, size, size);
+    if (m === "tree" && grow >= 1 && Math.random() < 0.0009)
+      rising.push({ x, y, vy: rand(.3, 1), vx: rand(-.3, .3), life: 1, glow: p.glow, s: rand(6, 12) });
+  }
+
+  // sao băng xẹt nhẹ trên nền trời đêm
+  if (Math.random() < 0.008 && meteors.length < 2) {
+    meteors.push({ x: rand(W * 0.15, W * 0.95), y: rand(20, H * 0.35), vx: -rand(7, 11), vy: rand(2.5, 4.5), life: 1 });
+  }
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const mt = meteors[i];
+    mt.x += mt.vx; mt.y += mt.vy; mt.life -= 0.022;
+    if (mt.life <= 0) { meteors.splice(i, 1); continue; }
+    const g = ctx.createLinearGradient(mt.x, mt.y, mt.x - mt.vx * 8, mt.y - mt.vy * 8);
+    g.addColorStop(0, `rgba(255,245,210,${mt.life})`);
+    g.addColorStop(1, "rgba(255,200,100,0)");
+    ctx.strokeStyle = g; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(mt.x, mt.y); ctx.lineTo(mt.x - mt.vx * 8, mt.y - mt.vy * 8); ctx.stroke();
+    ctx.globalAlpha = mt.life;
+    ctx.drawImage(GLOWS[2], mt.x - 10, mt.y - 10, 20, 20);
+  }
+
+  for (let i = bursts.length - 1; i >= 0; i--) {   // hạt pháo hoa lấp lánh khi chạm/vuốt
+    const b = bursts[i];
+    b.x += b.vx; b.y += b.vy; b.vy += 0.05; b.life -= b.decay;
+    if (b.life <= 0) { bursts.splice(i, 1); continue; }
+    ctx.globalAlpha = b.life;
+    ctx.drawImage(b.glow, b.x - b.s / 2, b.y - b.s / 2, b.s, b.s);
+  }
+
+  for (let i = rising.length - 1; i >= 0; i--) {   // hạt bay lên
+    const p = rising[i];
+    p.y -= p.vy; p.x += p.vx + Math.sin(t * 2 + i) * 0.2; p.life -= 0.006;
+    if (p.life <= 0) { rising.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.drawImage(p.glow, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+  }
+
+  // ngôi sao trên đỉnh (chỉ ở cảnh cây thông)
+  starA += ((m === "tree" ? 1 : 0) - starA) * 0.08;
+  const growStar = Math.min(1, Math.max(0, (grow - 0.85) / 0.15));
+  if (starA * growStar > 0.01) {
+    const [sx, sy, ss] = project(0, -0.47, 0);
+    const R = Math.max(12, unit * 0.04) * ss * (1 + Math.sin(t * 3) * 0.08);
+    ctx.globalAlpha = starA * growStar * 0.8;
+    ctx.drawImage(GLOWS[0], sx - R * 3, sy - R * 3, R * 6, R * 6);
+    ctx.globalAlpha = starA * growStar;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(t) * 0.1);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rr = i % 2 ? R * 0.45 : R, an = Math.PI / 5 * i - Math.PI / 2;
+      ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr);
+    }
+    ctx.closePath(); ctx.fillStyle = "#ffd23a"; ctx.fill(); ctx.restore();
+  }
+
+  // tuyết rơi nhẹ
+  ctx.globalCompositeOperation = "lighter";
+  for (const f of snow) {
+    f.y += f.v; f.d += 0.01; f.x += Math.sin(f.d) * 0.4;
+    if (f.y > H + 10) Object.assign(f, newSnow(false));
+    ctx.globalAlpha = 0.35;
+    ctx.drawImage(SNOW, f.x - f.s / 2, f.y - f.s / 2, f.s, f.s);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+if (!loveEl.textContent) loveEl.textContent = LOVE_TEXT;
+canvas.addEventListener("pointerdown", (e) => {
+  if (!started) return;
+  dragging = true; dragMoved = false;
+  lastX = startX = e.clientX; lastY = startY = e.clientY; lastMoveT = performance.now();
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  dragMoved = dragMoved || Math.hypot(e.clientX - startX, e.clientY - startY) > 8;
+  const k = 3 / Math.max(300, Math.min(W, 900));        // độ nhạy theo cỡ màn hình
+  rot += dx * k;
+  tilt = Math.max(-0.7, Math.min(0.7, tilt + dy * k * 0.6));
+  const now = performance.now(), dt = Math.max(8, now - lastMoveT);
+  spinVel = Math.max(-0.15, Math.min(0.15, (dx * k) * (16 / dt)));   // giữ đà khi thả tay
+  lastX = e.clientX; lastY = e.clientY; lastMoveT = now;
+  if (Math.random() < 0.35) spawnBurst(e.clientX, e.clientY, 2, MODES[mode] === "heart");
+});
+const endDrag = () => {
+  if (performance.now() - lastMoveT > 120) spinVel = 0;   // giữ yên rồi thả thì không văng
+  dragging = false;
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+canvas.addEventListener("click", (e) => {
+  if (!started) return;
+  if (dragMoved) { dragMoved = false; return; }          // vừa vuốt thì không tính là chạm
+  nextMode();                                            // chạm để chuyển cảnh tiếp theo
+  spawnBurst(e.clientX, e.clientY, 32, MODES[mode] === "heart");
+});
+
+// Nút lời nhắn nhỏ dành riêng cho ỦN
+let noteIdx = -1, noteTimer = null;
+const noteToast = document.getElementById("noteToast");
+document.getElementById("noteBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  noteIdx = (noteIdx + 1) % UN_NOTES.length;
+  noteToast.textContent = UN_NOTES[noteIdx];
+  noteToast.classList.add("show");
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => noteToast.classList.remove("show"), 4200);
+  const r = e.currentTarget.getBoundingClientRect();
+  spawnBurst(r.left + r.width / 2, r.top, 22, true);
+});
+
+
+/* ======================= NHẠC NỀN ======================= */
+// Thứ tự ưu tiên:
+//  1. File "music.mp3" đặt cùng thư mục (nghe trọn bài, không cần mạng)
+//  2. Bài "chẳng giống giáng sinh" (Lu, Willistic, datfitzx) phát qua Spotify (cần mạng)
+//  3. Không có mạng: tự chơi giai điệu Jingle Bells bằng Web Audio
+const SPOTIFY_TRACK = "spotify:track:015GG73Q1VmvLAiPIF1w8O";
+const mp3 = new Audio("music.mp3");
+mp3.loop = true;
+let mp3Ok = false;
+mp3.addEventListener("canplay", () => { mp3Ok = true; });
+mp3.load();
+
+let spotify = null, useSpotify = false;
+window.onSpotifyIframeApiReady = (IFrameAPI) => {
+  IFrameAPI.createController(document.getElementById("spotifyEmbed"),
+    { uri: SPOTIFY_TRACK, width: "100%", height: 80 },
+    (ctrl) => {
+      spotify = ctrl;
+      ctrl.addListener("playback_update", (e) => {
+        // phát hết thì phát lại từ đầu
+        if (musicOn && useSpotify && e.data.duration && e.data.position >= e.data.duration - 300) ctrl.seek(0);
+      });
+    });
+};
+const spScript = document.createElement("script");
+spScript.src = "https://open.spotify.com/embed/iframe-api/v1";
+spScript.async = true;
+document.head.appendChild(spScript);
+
+let useMp3 = false, audioCtx = null, master = null, musicOn = false, nextLoopAt = 0, loopTimer = null;
+
+const F = n => 440 * Math.pow(2, (n - 69) / 12);  // số MIDI -> tần số
+const NOTE = { C4:60, D4:62, E4:64, F4:65, G4:67, A4:69, B4:71, C5:72, C3:48, D3:50, F3:53, G3:55 };
+const BEAT = 0.3;
+// Điệp khúc Jingle Bells (bài hát dân gian, tự do bản quyền): [nốt, số phách]
+const PART_A = [["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",.5],["E4",4]];
+const PART_B1 = [["F4",1],["F4",1],["F4",1.5],["F4",.5],["F4",1],["E4",1],["E4",1],["E4",.5],["E4",.5],["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2]];
+const PART_B2 = [["F4",1],["F4",1],["F4",1.5],["F4",.5],["F4",1],["E4",1],["E4",1],["E4",.5],["E4",.5],["G4",1],["G4",1],["F4",1],["D4",1],["C4",4]];
+const MELODY = [...PART_A, ...PART_B1, ...PART_A, ...PART_B2];
+// Hợp âm bè trầm, mỗi ô nhịp 4 phách
+const BASS = ["C3","C3","C3","C3","F3","C3","G3","G3","C3","C3","C3","C3","F3","C3","G3","C3"];
+const LOOP_LEN = BASS.length * 4 * BEAT;
+
+function bell(freq, time, dur, vol) {
+  // tiếng chuông: sóng sin + bồi âm, tắt dần
+  [[1, 1], [2, 0.35], [3.01, 0.12]].forEach(([m, v]) => {
+    const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq * m;
+    gn.gain.setValueAtTime(0.0001, time);
+    gn.gain.exponentialRampToValueAtTime(vol * v, time + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(dur, 0.25) * 1.6);
+    o.connect(gn).connect(master);
+    o.start(time); o.stop(time + Math.max(dur, 0.25) * 1.7);
+  });
+}
+
+function scheduleLoop(start) {
+  let tt = start;
+  for (const [n, b] of MELODY) { bell(F(NOTE[n] + 12), tt, b * BEAT, 0.22); tt += b * BEAT; }
+  BASS.forEach((n, i) => {
+    const bar = start + i * 4 * BEAT;
+    bell(F(NOTE[n]), bar, 2 * BEAT, 0.16);
+    bell(F(NOTE[n] + 7), bar + 2 * BEAT, 2 * BEAT, 0.1);
+  });
+  nextLoopAt = start + LOOP_LEN + BEAT * 2;
+  loopTimer = setTimeout(() => { if (musicOn && !useMp3) scheduleLoop(nextLoopAt); },
+    (nextLoopAt - audioCtx.currentTime - 1) * 1000);
+}
+
+async function startMusic() {
+  musicOn = true;
+  useMp3 = useSpotify = false;
+  if (mp3Ok) {
+    try { await mp3.play(); useMp3 = true; } catch {}
+  }
+  if (!useMp3 && spotify) {
+    useSpotify = true;
+    document.getElementById("spotifyBox").classList.add("show");
+    document.getElementById("wish").classList.add("lift");
+    spotify.play();
+  }
+  if (!useMp3 && !useSpotify) {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      master = audioCtx.createGain(); master.gain.value = 0.7;
+      master.connect(audioCtx.destination);
+    }
+    await audioCtx.resume();
+    scheduleLoop(audioCtx.currentTime + 0.2);
+  }
+  btn.classList.add("playing"); btn.textContent = "🎵";
+}
+function stopMusic() {
+  musicOn = false;
+  if (useMp3) mp3.pause();
+  else if (useSpotify) spotify.pause();
+  else if (audioCtx) { clearTimeout(loopTimer); audioCtx.close(); audioCtx = null; }
+  btn.classList.remove("playing"); btn.textContent = "🔇";
+}
+
+const btn = document.getElementById("musicBtn");
+btn.addEventListener("click", () => musicOn ? stopMusic() : startMusic());
+
+// Trình duyệt chỉ cho phát nhạc sau khi người dùng chạm, nên có màn "mở quà"
+/* ======================= TẠO THIỆP ======================= */
+const maker = document.getElementById("maker");
+const mkFiles = document.getElementById("mkFiles"), mkThumbs = document.getElementById("mkThumbs");
+const mkMsg = document.getElementById("mkMsg"), mkCreate = document.getElementById("mkCreate");
+let mkPhotos = [];   // ảnh đã thu nhỏ (data URL)
+
+document.getElementById("makeBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  maker.hidden = false;
+});
+maker.addEventListener("click", (e) => e.stopPropagation());
+document.getElementById("mkCancel").addEventListener("click", () => { maker.hidden = true; });
+
+mkFiles.addEventListener("change", async () => {
+  const files = [...mkFiles.files].slice(0, MAX_PHOTOS);
+  if (!files.length) return;
+  mkMsg.textContent = "Đang xử lý ảnh...";
+  mkPhotos = (await Promise.all(files.map(shrinkImage))).filter(Boolean);
+  mkThumbs.innerHTML = "";
+  mkPhotos.forEach(src => { const im = document.createElement("img"); im.src = src; mkThumbs.appendChild(im); });
+  mkMsg.textContent = mkFiles.files.length > MAX_PHOTOS ? `Chỉ lấy ${MAX_PHOTOS} ảnh đầu tiên.` : "";
+  mkFiles.value = "";
+});
+
+// Tên link: tự bỏ dấu tiếng Việt, đổi khoảng trắng thành gạch ngang (vd "nam" -> "nam")
+const mkSlug = document.getElementById("mkSlug"), mkPreview = document.getElementById("mkPreview");
+const baseUrl = location.origin + location.pathname;
+function toSlug(t) {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+}
+function showPreview() {
+  const sl = toSlug(mkSlug.value);
+  mkPreview.textContent = sl ? `Link sẽ là: ${baseUrl}?c=${sl}` : "Tên sẽ hiện trên thiệp và dùng làm link.";
+}
+mkSlug.addEventListener("input", showPreview); showPreview();
+async function rpc(name, body) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, {
+    method: "POST", headers: { ...SB_HEAD, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && data.message) || ("HTTP " + r.status));
+  return data;
+}
+
+mkCreate.addEventListener("click", async () => {
+  if (!mkPhotos.length) { mkMsg.textContent = "Bạn hãy chọn ít nhất 1 ảnh nhé."; return; }
+  const toName = mkSlug.value.trim();
+  if (!toName) { mkMsg.textContent = "Bạn nhập tên người nhận nhé."; return; }
+  const slug = toSlug(toName);
+  mkCreate.disabled = true;
+  try {
+    const folder = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+    const paths = [];
+    for (let i = 0; i < mkPhotos.length; i++) {
+      mkMsg.textContent = `Đang tải ảnh ${i + 1}/${mkPhotos.length}...`;
+      const blob = await (await fetch(mkPhotos[i])).blob();
+      const path = `${folder}/${i + 1}.jpg`;
+      const r = await fetch(`${SB_URL}/storage/v1/object/xmas-cards/${path}`, {
+        method: "POST", headers: { ...SB_HEAD, "Content-Type": "image/jpeg" }, body: blob,
+      });
+      if (!r.ok) throw new Error("upload " + r.status);
+      paths.push(path);
+    }
+    mkMsg.textContent = "Đang tạo link...";
+    const id = await rpc("create_xmas_card", {
+      p_wish: document.getElementById("mkWish").value.trim(),
+      p_love_text: document.getElementById("mkLove").value.trim(),
+      p_photos: paths,
+      p_slug: slug || null,
+      p_to_name: toName,
+    });
+    if (typeof id !== "string") throw new Error("create");
+    const link = location.origin + location.pathname + "?c=" + id;
+    document.getElementById("mkLink").value = link;
+    document.getElementById("mkOpen").href = link;
+    document.getElementById("mkResult").hidden = false;
+    mkMsg.textContent = "";
+  } catch (err) {
+    mkMsg.textContent = "Có lỗi khi tạo thiệp, bạn kiểm tra mạng rồi thử lại nhé.";
+  }
+  mkCreate.disabled = false;
+});
+
+document.getElementById("mkCopy").addEventListener("click", async () => {
+  const el = document.getElementById("mkLink");
+  try { await navigator.clipboard.writeText(el.value); } catch { el.select(); document.execCommand("copy"); }
+  document.getElementById("mkCopy").textContent = "Đã sao chép ✓";
+});
+document.getElementById("mkShare").addEventListener("click", async () => {
+  const url = document.getElementById("mkLink").value;
+  if (navigator.share) { try { await navigator.share({ title: "Merry Christmas 🎄", url }); } catch {} }
+  else document.getElementById("mkCopy").click();
+});
+
+document.getElementById("start").addEventListener("click", () => {
+  started = true; startTime = performance.now();
+  document.body.dataset.mode = "tree";
+  document.body.classList.add("started");
+  spawnBurst(W / 2, H / 2, 48, false);
+  startMusic();
+});
+</script>
+</body>
+</html>
