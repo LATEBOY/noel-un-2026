@@ -100,6 +100,21 @@
   #mkPreview { margin: 6px 0 0; font-size: .8rem; opacity: .75; word-break: break-all; }
   body.started #start { opacity: 0; pointer-events: none; }
   @keyframes bounce { 50% { transform: translateY(-14px) rotate(-6deg); } }
+  .gift-guide {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    color: #ffd98a; font-size: .95rem; font-style: italic;
+    text-shadow: 0 0 10px rgba(255,190,60,.75);
+  }
+  .gift-arrow {
+    width: 34px; height: 34px; color: #ff4a4a;
+    filter: drop-shadow(0 0 10px rgba(255,74,74,.85));
+    animation: arrowPoint 1s ease-in-out infinite;
+  }
+  @keyframes arrowPoint {
+    0%, 100% { transform: translateY(0); opacity: .8; }
+    50% { transform: translateY(10px); opacity: 1; }
+  }
+  #makeBtn { display: none; }
 
   /* Toast lời nhắn nhỏ cho ỦN */
   #noteToast {
@@ -153,9 +168,16 @@
 <button id="noteBtn" title="Mở lời nhắn nhỏ cho ỦN">💌 Lời nhắn</button>
 <button id="musicBtn" title="Bật/tắt nhạc">🎵</button>
 <div id="start">
+  <div class="gift-guide">
+    <span>Bấm vào hộp quà bên dưới nhé!</span>
+    <svg class="gift-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4v15" />
+      <path d="m6 13 6 6 6-6" />
+    </svg>
+  </div>
   <div class="gift">🎁</div>
   <p>ỦN ơi, có quà Giáng sinh cho em nè! Chạm để mở quà</p>
-  <button id="makeBtn" class="makeBtn">✨ Tạo thiệp của bạn</button>
+  <button id="makeBtn" class="makeBtn" hidden>✨ Tạo thiệp của bạn</button>
 </div>
 
 <!-- Khung tạo thiệp: chọn ảnh + lời chúc, bấm tạo là có link gửi bạn bè -->
